@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+
+<html lang="ro">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#060A14" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<title>Sănătate AI & Buget</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+html, body { margin: 0; padding: 0; background: #060A14; color: #EDF0F7; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+#root { min-height: 100vh; }
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+input::placeholder, textarea::placeholder { color: #3E4A5E; }
+::-webkit-scrollbar { width: 2px }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.06); border-radius: 2px }
+.loading { min-height: 100vh; display: flex; align-items: center; justify-content: center; color: #8290A4; flex-direction: column; gap: 12px; }
+.loading .bolt { font-size: 40px; }
+</style>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+</head>
+<body>
+<div id="root"><div class="loading"><div class="bolt">⚡</div><div>Se încarcă aplicația...</div></div></div>
+
+<script type="text/babel" data-presets="env,react">
+const { useState, useEffect, useRef } = React;
+
+const SUPABASE_URL = "https://cteiaerfirthtlbzeodw.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_8IzUzOHStz5it9_jPe9FDw_c8eTq2Ax";
+
+async function sbRequest(method, path, body, token) {
+  const headers = { "Content-Type": "application/json", "apikey": SUPABASE_ANON_KEY };
+  if (token) headers["Authorization"] = "Bearer " + token;
+  if (method !== "GET") headers["Prefer"] = "return=representation";
+  const resp = await fetch(SUPABASE_URL + path, { method, headers, ...(body ? { body: JSON.stringify(body) } : {}) });
+  const text = await resp.text();
+  let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch {}
+  if (!resp.ok) throw new Error((data && (data.message || data.msg || data.error_description)) || "HTTP " + resp.status);
+  return data;
+}
+
+const C = {
+  bg: "#060A14", s: "rgba(14,18,32,0.88)", gl: "rgba(255,255,255,0.03)",
+  b: "rgba(255,255,255,0.06)", t: "#EDF0F7", ts: "#8290A4", td: "#3E4A5E",
+  n: "#00F0A0", nd: "rgba(0,240,160,0.1)",
+  g: "#F5C842", gd: "rgba(245,200,66,0.1)",
+  v: "#8B5CF6", vd: "rgba(139,92,246,0.1)", vg: "rgba(139,92,246,0.35)",
+  r: "#EF4444", rd: "rgba(239,68,68,0.1)",
+  bl: "#3B82F6", bld: "rgba(59,130,246,0.1)",
+  o: "#F59E0B", pk: "#EC4899", cy: "#06B6D4",
+};
+
+const levelFromXp = (xp) => xp >= 898970 ? 850 : Math.min(850, Math.max(1, Math.floor(Math.sqrt(xp / 1.247)) + 1));
+const TIER = (l) => {
+  if (l >= 800) return { n: "Divin", i: "🔱", c: C.pk };
+  if (l >= 700) return { n: "Mitic", i: "👑", c: C.v };
+  if (l >= 500) return { n: "Erou", i: "🦁", c: C.o };
+  if (l >= 300) return { n: "Maestru", i: "💎", c: C.cy };
+  if (l >= 100) return { n: "Ucenic", i: "🔥", c: C.n };
+  if (l >= 50) return { n: "Explorator", i: "⭐", c: C.g };
+  if (l >= 10) return { n: "Activ", i: "🌿", c: C.n };
+  return { n: "Începător", i: "🌱", c: C.ts };
+};
+
+class ErrorBoundary extends React.Component {
+  constructor(props) { super(props); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err, info) { console.error("React error:", err, info); }
+  render() {
+    if (this.state.err) return (
+      <div style={{ minHeight: "100vh", background: C.bg, color: C.t, padding: 20 }}>
+        <h2 style={{ color: C.r }}>⚠️ Eroare</h2>
+        <pre style={{ background: C.gl, padding: 12, borderRadius: 8, fontSize: 11, whiteSpace: "pre-wrap", color: C.t, overflow: "auto" }}>
+          {String(this.state.err && this.state.err.message || this.state.err)}
+        </pre>
+
+```
+    <button onClick={() => window.location.reload()} style={{ marginTop: 16, padding: "12px 18px", borderRadius: 10, background: C.v, color: "#fff", border: "none", fontWeight: 700, cursor: "pointer" }}>
+      🔄 Reîncarcă
+    </button>
+  </div>
+);
+return this.props.children;
+```
+
+}
+}
+
+const Card = ({ children, p = 18, glow, onClick, style = {} }) => (
+
+  <div onClick={onClick} style={{
+    background: C.s, backdropFilter: "blur(30px)", borderRadius: 20,
+    border: "1px solid " + C.b, padding: p, overflow: "hidden",
+    cursor: onClick ? "pointer" : "default",
+    boxShadow: glow ? "0 4px 18px " + glow : "0 1px 8px rgba(0,0,0,0.2)",
+    ...style
+  }}>{children}</div>
+);
+
+const Bar = ({ pct, color, h = 6 }) => (
+
+  <div style={{ height: h, borderRadius: h / 2, background: "rgba(255,255,255,0.04)", overflow: "hidden" }}>
+    <div style={{ height: "100%", borderRadius: h / 2, background: "linear-gradient(90deg, " + color + ", " + color + "90)", width: Math.min(pct, 100) + "%", transition: "width 1s ease" }} />
+  </div>
+);
+
+const Input = ({ value, onChange, placeholder, type = “text” }) => (
+<input type={type} value={value || “”} onChange={onChange} placeholder={placeholder}
+style={{ width: “100%”, padding: “12px 14px”, borderRadius: 10, background: C.gl, border: “1px solid “ + C.b, color: C.t, fontSize: 13, outline: “none”, fontFamily: “‘DM Sans’,sans-serif” }} />
+);
+
+const Btn = ({ onClick, children, color = C.v, small, disabled, full }) => (
+<button onClick={onClick} disabled={disabled}
+style={{
+padding: small ? “6px 12px” : “12px 18px”, borderRadius: small ? 9 : 12,
+border: “none”, width: full ? “100%” : “auto”,
+background: disabled ? C.gl : “linear-gradient(135deg, “ + color + “, “ + color + “CC)”,
+color: “#fff”, fontSize: small ? 11 : 13, fontWeight: 700,
+cursor: disabled ? “not-allowed” : “pointer”,
+fontFamily: “‘DM Sans’,sans-serif”, opacity: disabled ? 0.5 : 1
+}}>{children}</button>
+);
+
+function AppInner() {
+const [session, setSession] = useState(null);
+const [authMode, setAuthMode] = useState(“login”);
+const [authLoading, setAuthLoading] = useState(false);
+const [authError, setAuthError] = useState(””);
+const [authMsg, setAuthMsg] = useState(””);
+const [email, setEmail] = useState(””);
+const [password, setPassword] = useState(””);
+const [loaded, setLoaded] = useState(false);
+const [tab, setTab] = useState(“home”);
+const [profile, setProfile] = useState(null);
+const [stats, setStats] = useState(null);
+const [recipes, setRecipes] = useState([]);
+const [bills, setBills] = useState([]);
+const [debts, setDebts] = useState([]);
+const [chatMsgs, setChatMsgs] = useState([]);
+const [chatIn, setChatIn] = useState(””);
+const [loading, setLoading] = useState(false);
+const [recipeFilter, setRecipeFilter] = useState(“all”);
+const [recipeSearch, setRecipeSearch] = useState(””);
+const [selectedRecipe, setSelectedRecipe] = useState(null);
+const chatRef = useRef(null);
+
+useEffect(() => {
+try {
+const raw = localStorage.getItem(“sb_session”);
+if (raw) {
+const s = JSON.parse(raw);
+if (s && s.expires_at && s.expires_at * 1000 > Date.now()) {
+setSession(s);
+loadUserData(s);
+} else {
+localStorage.removeItem(“sb_session”);
+}
+}
+} catch (e) { console.error(e); }
+setLoaded(true);
+}, []);
+
+const loadUserData = async (s) => {
+if (!s || !s.access_token || !s.user || !s.user.id) return;
+try {
+const token = s.access_token;
+const uid = s.user.id;
+const [p, st, rc, bl, dt, ch] = await Promise.all([
+sbRequest(“GET”, “/rest/v1/profiles?select=*&user_id=eq.” + uid, null, token).catch(() => []),
+sbRequest(“GET”, “/rest/v1/user_stats?select=*&user_id=eq.” + uid, null, token).catch(() => []),
+sbRequest(“GET”, “/rest/v1/recipes?select=*&or=(is_default.eq.true,user_id.eq.” + uid + “)&limit=200”, null, token).catch(() => []),
+sbRequest(“GET”, “/rest/v1/bills?select=*&user_id=eq.” + uid + “&order=id.asc”, null, token).catch(() => []),
+sbRequest(“GET”, “/rest/v1/debts?select=*&user_id=eq.” + uid + “&order=id.asc”, null, token).catch(() => []),
+sbRequest(“GET”, “/rest/v1/ai_chat?select=*&user_id=eq.” + uid + “&order=created_at.desc&limit=30”, null, token).catch(() => []),
+]);
+setProfile(p[0] || null);
+setStats(st[0] || null);
+setRecipes(rc || []);
+setBills(bl || []);
+setDebts(dt || []);
+setChatMsgs((ch || []).reverse().map(m => ({
+r: m.role === “user” ? “u” : “ai”,
+t: m.content,
+ts: new Date(m.created_at).toLocaleTimeString(“ro”, { hour: “2-digit”, minute: “2-digit” })
+})));
+} catch (e) { console.error(“Load error:”, e); }
+};
+
+const handleLogin = async () => {
+if (!email.trim() || !password.trim()) return setAuthError(“Completează toate câmpurile”);
+setAuthLoading(true); setAuthError(””); setAuthMsg(””);
+try {
+const data = await sbRequest(“POST”, “/auth/v1/token?grant_type=password”, { email: email.trim(), password });
+if (data && data.access_token) {
+localStorage.setItem(“sb_session”, JSON.stringify(data));
+setSession(data);
+await loadUserData(data);
+} else {
+setAuthError(“Răspuns invalid”);
+}
+} catch (e) { setAuthError(e.message || “Eroare logare”); }
+setAuthLoading(false);
+};
+
+const handleRegister = async () => {
+if (!email.trim() || password.length < 6) return setAuthError(“Email valid + parolă min 6 caractere”);
+setAuthLoading(true); setAuthError(””); setAuthMsg(””);
+try {
+const data = await sbRequest(“POST”, “/auth/v1/signup”, { email: email.trim(), password });
+if (data && data.session) {
+localStorage.setItem(“sb_session”, JSON.stringify(data.session));
+setSession(data.session);
+await loadUserData(data.session);
+} else {
+setAuthMsg(“✓ Cont creat! Verifică emailul.”);
+setAuthMode(“login”);
+}
+} catch (e) { setAuthError(e.message || “Eroare”); }
+setAuthLoading(false);
+};
+
+const handleForgot = async () => {
+if (!email.trim()) return setAuthError(“Completează emailul”);
+setAuthLoading(true); setAuthError(””); setAuthMsg(””);
+try {
+await sbRequest(“POST”, “/auth/v1/recover”, { email: email.trim() });
+setAuthMsg(“✓ Link de resetare trimis pe email!”);
+} catch (e) { setAuthError(e.message || “Eroare”); }
+setAuthLoading(false);
+};
+
+const handleLogout = () => {
+localStorage.removeItem(“sb_session”);
+setSession(null); setProfile(null); setStats(null);
+setRecipes([]); setBills([]); setDebts([]); setChatMsgs([]);
+setTab(“home”);
+};
+
+const toggleBill = async (bill) => {
+if (!session) return;
+const newStatus = bill.status === “platit” ? “neplatit” : “platit”;
+setBills(bs => bs.map(b => b.id === bill.id ? { …b, status: newStatus } : b));
+try { await sbRequest(“PATCH”, “/rest/v1/bills?id=eq.” + bill.id, { status: newStatus }, session.access_token); } catch (e) {}
+};
+
+const addDebtPay = async (debt) => {
+if (!session) return;
+const newPaid = Math.min(Number(debt.total_amount), Number(debt.paid_amount) + Number(debt.monthly_rate));
+setDebts(ds => ds.map(d => d.id === debt.id ? { …d, paid_amount: newPaid } : d));
+try {
+await sbRequest(“PATCH”, “/rest/v1/debts?id=eq.” + debt.id, { paid_amount: newPaid }, session.access_token);
+if (stats) {
+const newXp = (stats.xp || 0) + 20;
+setStats(s => ({ …s, xp: newXp }));
+await sbRequest(“PATCH”, “/rest/v1/user_stats?user_id=eq.” + session.user.id, { xp: newXp }, session.access_token);
+}
+} catch (e) {}
+};
+
+const addSteps = async (n) => {
+if (!stats || !session) return;
+const ns = (stats.steps_today || 0) + n;
+const nt = (stats.steps_total || 0) + n;
+const newXp = (stats.xp || 0) + 10;
+setStats(s => ({ …s, steps_today: ns, steps_total: nt, xp: newXp }));
+try { await sbRequest(“PATCH”, “/rest/v1/user_stats?user_id=eq.” + session.user.id, { steps_today: ns, steps_total: nt, xp: newXp }, session.access_token); } catch (e) {}
+};
+
+const addWater = async () => {
+if (!stats || !session) return;
+const nw = Math.min(12, (stats.water_today || 0) + 1);
+const newXp = (stats.xp || 0) + 5;
+setStats(s => ({ …s, water_today: nw, xp: newXp }));
+try { await sbRequest(“PATCH”, “/rest/v1/user_stats?user_id=eq.” + session.user.id, { water_today: nw, xp: newXp }, session.access_token); } catch (e) {}
+};
+
+const sendChat = async () => {
+if (!chatIn.trim() || !session) return;
+const ts = new Date().toLocaleTimeString(“ro”, { hour: “2-digit”, minute: “2-digit” });
+setChatMsgs(prev => […prev, { r: “u”, t: chatIn, ts }]);
+const q = chatIn;
+setChatIn(””);
+setLoading(true);
+try {
+await sbRequest(“POST”, “/rest/v1/ai_chat”, { user_id: session.user.id, role: “user”, content: q }, session.access_token);
+} catch (e) {}
+setTimeout(() => {
+setChatMsgs(p => […p, { r: “ai”, t: “⚠️ AI Chat necesită Edge Function în Supabase pentru securitate. Funcționează prin email la 09:00 ✓”, ts: new Date().toLocaleTimeString(“ro”, { hour: “2-digit”, minute: “2-digit” }) }]);
+setLoading(false);
+}, 500);
+};
+
+useEffect(() => { if (chatRef.current) chatRef.current.scrollIntoView({ behavior: “smooth” }); }, [chatMsgs, loading]);
+
+if (!loaded) return (
+<div style={{ minHeight: “100vh”, background: C.bg, display: “flex”, alignItems: “center”, justifyContent: “center”, color: C.ts }}>
+<div style={{ textAlign: “center” }}>
+<div style={{ fontSize: 40, marginBottom: 12 }}>⚡</div>
+<div>Se încarcă…</div>
+</div>
+</div>
+);
+
+if (!session) return (
+<div style={{ minHeight: “100vh”, background: C.bg, display: “flex”, alignItems: “center”, justifyContent: “center”, padding: 16 }}>
+<div style={{ position: “fixed”, inset: 0, zIndex: 0, pointerEvents: “none” }}>
+<div style={{ position: “absolute”, width: 380, height: 380, top: “-10%”, left: “-10%”, background: “radial-gradient(circle, “ + C.vd + “ 0%, transparent 70%)”, filter: “blur(80px)” }} />
+<div style={{ position: “absolute”, width: 340, height: 340, bottom: “5%”, right: “-5%”, background: “radial-gradient(circle, “ + C.nd + “ 0%, transparent 70%)”, filter: “blur(80px)” }} />
+</div>
+<div style={{ position: “relative”, zIndex: 1, width: “100%”, maxWidth: 400 }}>
+<div style={{ textAlign: “center”, marginBottom: 24 }}>
+<div style={{ fontSize: 48, marginBottom: 8 }}>⚡</div>
+<h1 style={{ color: C.t, fontSize: 24, fontWeight: 800, margin: 0 }}>Sănătate AI & Buget</h1>
+<p style={{ color: C.ts, fontSize: 12, marginTop: 4 }}>AI + 850 niveluri</p>
+</div>
+<Card p={26} style={{ borderRadius: 24 }} glow={C.vg}>
+<h2 style={{ color: C.t, fontSize: 18, fontWeight: 700, margin: “0 0 16px”, textAlign: “center” }}>
+{authMode === “login” ? “🔐 Logare” : authMode === “register” ? “✨ Cont nou” : “🔑 Reset”}
+</h2>
+{authError && <div style={{ padding: 10, borderRadius: 10, background: C.rd, border: “1px solid “ + C.r + “40”, marginBottom: 12 }}><div style={{ color: C.r, fontSize: 11, fontWeight: 600 }}>{authError}</div></div>}
+{authMsg && <div style={{ padding: 10, borderRadius: 10, background: C.nd, border: “1px solid “ + C.n + “40”, marginBottom: 12 }}><div style={{ color: C.n, fontSize: 11, fontWeight: 600 }}>{authMsg}</div></div>}
+<div style={{ marginBottom: 12 }}>
+<label style={{ fontSize: 11, color: C.ts, display: “block”, marginBottom: 5, fontWeight: 600 }}>Email</label>
+<Input type=“email” value={email} onChange={e => setEmail(e.target.value)} placeholder=“email@exemplu.com” />
+</div>
+{authMode !== “forgot” && (
+<div style={{ marginBottom: 16 }}>
+<label style={{ fontSize: 11, color: C.ts, display: “block”, marginBottom: 5, fontWeight: 600 }}>Parolă</label>
+<Input type=“password” value={password} onChange={e => setPassword(e.target.value)} placeholder=”••••••••” />
+</div>
+)}
+<Btn full disabled={authLoading} onClick={authMode === “login” ? handleLogin : authMode === “register” ? handleRegister : handleForgot}>
+{authLoading ? “⏳ Procesare…” : authMode === “login” ? “Intră” : authMode === “register” ? “Creează cont” : “Trimite link”}
+</Btn>
+<div style={{ marginTop: 16, textAlign: “center” }}>
+{authMode === “login” && (
+<>
+<div style={{ fontSize: 11, color: C.ts, marginBottom: 6 }}>
+Nu ai cont? <span onClick={() => { setAuthMode(“register”); setAuthError(””); }} style={{ color: C.v, fontWeight: 700, cursor: “pointer” }}>Înregistrează-te</span>
+</div>
+<div style={{ fontSize: 11, color: C.ts }}>
+<span onClick={() => { setAuthMode(“forgot”); setAuthError(””); }} style={{ color: C.o, cursor: “pointer”, fontWeight: 600 }}>Am uitat parola</span>
+</div>
+</>
+)}
+{authMode !== “login” && (
+<div style={{ fontSize: 11, color: C.ts }}>
+<span onClick={() => { setAuthMode(“login”); setAuthError(””); setAuthMsg(””); }} style={{ color: C.v, fontWeight: 700, cursor: “pointer” }}>← Înapoi la logare</span>
+</div>
+)}
+</div>
+</Card>
+<div style={{ textAlign: “center”, marginTop: 16, color: C.td, fontSize: 10 }}>🔒 Criptat cu Supabase</div>
+</div>
+</div>
+);
+
+const currentLevel = levelFromXp((stats && stats.xp) || 0);
+const currentTier = TIER(currentLevel);
+const totalIncome = Number((profile && profile.income_card) || 0) + Number((profile && profile.income_cash) || 0);
+const totalPaid = bills.filter(b => b.status === “platit”).reduce((a, b) => a + Number(b.amount), 0);
+const totalUnpaid = bills.filter(b => b.status !== “platit”).reduce((a, b) => a + Number(b.amount), 0);
+
+const renderHome = () => (
+<div style={{ display: “flex”, flexDirection: “column”, gap: 12 }}>
+<Card p={0} glow={C.vg} style={{ background: “linear-gradient(135deg, rgba(139,92,246,0.08), “ + C.s + “)”, borderRadius: 24 }}>
+<div style={{ padding: “16px 18px 0” }}>
+<div style={{ display: “flex”, justifyContent: “space-between”, alignItems: “center” }}>
+<div>
+<div style={{ fontSize: 10, color: C.ts, fontWeight: 600 }}>BUNĂ, {((profile && profile.name) || “USER”).toUpperCase()}</div>
+<div style={{ fontSize: 11, color: C.ts, marginTop: 2 }}>✓ Sync cu Supabase</div>
+</div>
+<div style={{ background: currentTier.c + “15”, padding: “3px 8px”, borderRadius: 12, display: “flex”, alignItems: “center”, gap: 3 }}>
+<span style={{ fontSize: 10 }}>{currentTier.i}</span>
+<span style={{ color: currentTier.c, fontSize: 10, fontWeight: 700 }}>Lv.{currentLevel}</span>
+</div>
+</div>
+</div>
+<div style={{ display: “grid”, gridTemplateColumns: “1fr 1fr 1fr”, gap: 6, padding: “14px 14px 16px” }}>
+<div onClick={() => addSteps(1000)} style={{ cursor: “pointer”, padding: “14px 6px”, borderRadius: 16, background: “linear-gradient(135deg, “ + C.nd + “, transparent)”, border: “1px solid “ + C.n + “20”, textAlign: “center” }}>
+<div style={{ fontSize: 26 }}>👟</div>
+<div style={{ fontSize: 20, fontWeight: 800, color: C.n }}>{(((stats && stats.steps_today) || 0) / 1000).toFixed(1)}K</div>
+<div style={{ fontSize: 8, color: C.ts }}>pași azi</div>
+</div>
+<div onClick={addWater} style={{ cursor: “pointer”, padding: “14px 6px”, borderRadius: 16, background: “linear-gradient(135deg, “ + C.bld + “, transparent)”, border: “1px solid “ + C.bl + “20”, textAlign: “center” }}>
+<div style={{ fontSize: 26 }}>💧</div>
+<div style={{ fontSize: 20, fontWeight: 800, color: C.bl }}>{(stats && stats.water_today) || 0}/8</div>
+<div style={{ fontSize: 8, color: C.ts }}>pahare</div>
+</div>
+<div onClick={() => setTab(“chat”)} style={{ cursor: “pointer”, padding: “14px 6px”, borderRadius: 16, background: “linear-gradient(135deg, “ + C.vd + “, transparent)”, border: “1px solid “ + C.v + “20”, textAlign: “center” }}>
+<div style={{ fontSize: 26 }}>🤖</div>
+<div style={{ fontSize: 13, fontWeight: 800, color: C.v }}>AI Chat</div>
+<div style={{ fontSize: 8, color: C.ts }}>Tap</div>
+</div>
+</div>
+</Card>
+
+```
+  <Card p={12}>
+    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+      <div><div style={{ fontSize: 9, color: C.td }}>Câștigat</div><div style={{ fontSize: 15, fontWeight: 800, color: C.n }}>+{totalIncome}€</div></div>
+      <div style={{ textAlign: "right" }}><div style={{ fontSize: 9, color: C.td }}>Plătit</div><div style={{ fontSize: 15, fontWeight: 800, color: C.r }}>-{totalPaid}€</div></div>
+    </div>
+    <Bar pct={totalIncome > 0 ? (totalPaid / totalIncome) * 100 : 0} color={C.g} h={6} />
+    <div style={{ fontSize: 9, color: C.ts, marginTop: 3 }}>Neplătit: <span style={{ color: C.r }}>{totalUnpaid}€</span></div>
+  </Card>
+
+  {debts.length > 0 && (
+    <Card>
+      <h3 style={{ fontSize: 12, fontWeight: 700, color: C.t, margin: "0 0 8px" }}>🏦 Datorii</h3>
+      {debts.map((d, i) => {
+        const pct = Math.round((Number(d.paid_amount) / Number(d.total_amount)) * 100);
+        return (
+          <div key={d.id} style={{ padding: "8px 0", borderTop: i ? "1px solid " + C.b : "none" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+              <span style={{ fontSize: 14 }}>{d.icon}</span>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: 11, fontWeight: 600, color: C.t }}>{d.name}</div>
+                <div style={{ fontSize: 8, color: C.td }}>{d.monthly_rate}€/lună</div>
+              </div>
+              <span style={{ fontSize: 11, fontWeight: 800, color: pct >= 100 ? C.n : C.g }}>{pct}%</span>
+            </div>
+            <Bar pct={pct} color={pct >= 100 ? C.n : C.g} h={6} />
+            <div style={{ display: "flex", justifyContent: "space-between", marginTop: 3 }}>
+              <span style={{ fontSize: 9, color: C.ts }}>{d.paid_amount}€/{d.total_amount}€</span>
+              <button onClick={() => addDebtPay(d)} disabled={pct >= 100}
+                style={{ padding: "2px 8px", borderRadius: 7, border: "none", background: C.n + "15", color: C.n, fontSize: 9, fontWeight: 700, cursor: "pointer" }}>
+                {pct >= 100 ? "✓" : "+" + d.monthly_rate + "€"}
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </Card>
+  )}
+
+  <Card>
+    <h3 style={{ fontSize: 12, fontWeight: 700, color: C.t, margin: "0 0 8px" }}>📋 Facturi</h3>
+    {bills.length === 0 ? (
+      <div style={{ fontSize: 11, color: C.td, textAlign: "center", padding: 14 }}>Nu ai facturi.</div>
+    ) : bills.map((b, i) => (
+      <div key={b.id} style={{ display: "flex", alignItems: "center", gap: 7, padding: "7px 0", borderTop: i ? "1px solid " + C.b : "none" }}>
+        <button onClick={() => toggleBill(b)}
+          style={{ width: 22, height: 22, borderRadius: 6, border: "2px solid " + (b.status === "platit" ? C.n : C.b), background: b.status === "platit" ? C.n : "transparent", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          {b.status === "platit" && <span style={{ color: "#fff", fontSize: 10 }}>✓</span>}
+        </button>
+        <span style={{ fontSize: 13 }}>{b.icon}</span>
+        <span style={{ flex: 1, fontSize: 11, fontWeight: 600, color: C.t, opacity: b.status === "platit" ? 0.5 : 1 }}>{b.name}</span>
+        <span style={{ fontSize: 11, fontWeight: 700, color: C.t }}>{b.amount}€</span>
+      </div>
+    ))}
+  </Card>
+</div>
+```
+
+);
+
+const renderRecipes = () => {
+const cats = [“all”, …new Set(recipes.map(r => r.category))];
+const filtered = recipes.filter(r =>
+(recipeFilter === “all” || r.category === recipeFilter) &&
+(!recipeSearch || r.name.toLowerCase().includes(recipeSearch.toLowerCase()))
+);
+if (selectedRecipe) return (
+<div style={{ display: “flex”, flexDirection: “column”, gap: 12 }}>
+<button onClick={() => setSelectedRecipe(null)}
+style={{ padding: “8px 14px”, borderRadius: 10, border: “1px solid “ + C.b, background: C.gl, color: C.t, fontSize: 12, cursor: “pointer”, width: “fit-content” }}>
+← Înapoi
+</button>
+<Card>
+<div style={{ width: “100%”, height: 160, borderRadius: 16, background: “linear-gradient(135deg, “ + C.nd + “, “ + C.gd + “)”, display: “flex”, alignItems: “center”, justifyContent: “center”, fontSize: 72, marginBottom: 12 }}>
+{selectedRecipe.emoji}
+</div>
+<h2 style={{ fontSize: 20, fontWeight: 800, color: C.t, margin: “0 0 8px” }}>{selectedRecipe.name}</h2>
+<div style={{ display: “flex”, gap: 12, flexWrap: “wrap”, marginBottom: 12 }}>
+<span style={{ fontSize: 11, color: C.n }}>🔥 {selectedRecipe.calories} kcal</span>
+<span style={{ fontSize: 11, color: C.g }}>💰 {selectedRecipe.cost}€</span>
+<span style={{ fontSize: 11, color: C.bl }}>⏱️ {selectedRecipe.time_minutes} min</span>
+</div>
+<h4 style={{ fontSize: 13, color: C.t, margin: “12px 0 6px” }}>🥘 Ingrediente</h4>
+<div style={{ fontSize: 12, color: C.ts, lineHeight: 1.6 }}>{selectedRecipe.ingredients}</div>
+<h4 style={{ fontSize: 13, color: C.t, margin: “12px 0 6px” }}>👨‍🍳 Pași</h4>
+<div style={{ fontSize: 12, color: C.ts, lineHeight: 1.6, whiteSpace: “pre-wrap” }}>{selectedRecipe.steps}</div>
+</Card>
+</div>
+);
+return (
+<div style={{ display: “flex”, flexDirection: “column”, gap: 12 }}>
+<h1 style={{ fontSize: 20, fontWeight: 800, color: C.t, margin: 0 }}>🍲 Rețete ({recipes.length})</h1>
+<Input value={recipeSearch} onChange={e => setRecipeSearch(e.target.value)} placeholder=“🔍 Caută…” />
+<div style={{ display: “flex”, gap: 5, overflowX: “auto”, paddingBottom: 4 }}>
+{cats.map(c => (
+<button key={c} onClick={() => setRecipeFilter(c)}
+style={{ padding: “6px 12px”, borderRadius: 11, border: “1px solid “ + (recipeFilter === c ? C.n : C.b), background: recipeFilter === c ? C.nd : “transparent”, color: recipeFilter === c ? C.n : C.ts, fontSize: 10, fontWeight: 700, cursor: “pointer”, whiteSpace: “nowrap” }}>
+{c}
+</button>
+))}
+</div>
+<div style={{ display: “grid”, gridTemplateColumns: “1fr 1fr”, gap: 8 }}>
+{filtered.map(r => (
+<Card key={r.id} p={10} onClick={() => setSelectedRecipe(r)}>
+<div style={{ width: “100%”, height: 80, borderRadius: 10, background: “linear-gradient(135deg, “ + C.nd + “, “ + C.gd + “)”, display: “flex”, alignItems: “center”, justifyContent: “center”, fontSize: 36, marginBottom: 6 }}>
+{r.emoji}
+</div>
+<div style={{ fontSize: 11, fontWeight: 700, color: C.t, marginBottom: 3 }}>{r.name}</div>
+<div style={{ display: “flex”, gap: 6 }}>
+<span style={{ fontSize: 9, color: C.n }}>{r.calories}kcal</span>
+<span style={{ fontSize: 9, color: C.g }}>{r.cost}€</span>
+</div>
+</Card>
+))}
+</div>
+</div>
+);
+};
+
+const renderChat = () => (
+<div style={{ display: “flex”, flexDirection: “column”, height: “calc(100vh - 135px)” }}>
+<div style={{ display: “flex”, alignItems: “center”, gap: 10, marginBottom: 10 }}>
+<div style={{ width: 38, height: 38, borderRadius: 12, background: “linear-gradient(135deg, “ + C.v + “, “ + C.n + “)”, display: “flex”, alignItems: “center”, justifyContent: “center” }}>
+<span style={{ fontSize: 20 }}>🤖</span>
+</div>
+<div><div style={{ fontSize: 14, fontWeight: 700, color: C.t }}>AI Chat</div><div style={{ fontSize: 9, color: C.ts }}>Istoric în Supabase</div></div>
+</div>
+<div style={{ flex: 1, overflowY: “auto”, display: “flex”, flexDirection: “column”, gap: 8, paddingBottom: 8 }}>
+{chatMsgs.length === 0 && (
+<div style={{ textAlign: “center”, padding: 20, color: C.ts, fontSize: 12 }}>
+Salut, {(profile && profile.name) || “User”}! Scrie un mesaj.
+</div>
+)}
+{chatMsgs.map((m, i) => (
+<div key={i} style={{ display: “flex”, justifyContent: m.r === “u” ? “flex-end” : “flex-start” }}>
+<div style={{ maxWidth: “85%”, padding: “9px 13px”, borderRadius: 15, background: m.r === “u” ? “linear-gradient(135deg, “ + C.v + “, #6D28D9)” : C.s, border: m.r === “ai” ? “1px solid “ + C.b : “none” }}>
+<div style={{ fontSize: 11, color: C.t, lineHeight: 1.5, whiteSpace: “pre-wrap” }}>{m.t}</div>
+<div style={{ fontSize: 8, color: m.r === “u” ? “rgba(255,255,255,.5)” : C.td, marginTop: 3, textAlign: “right” }}>{m.ts}</div>
+</div>
+</div>
+))}
+<div ref={chatRef} />
+</div>
+<div style={{ display: “flex”, gap: 5, paddingTop: 4 }}>
+<div style={{ flex: 1, display: “flex”, background: C.s, borderRadius: 11, border: “1px solid “ + C.b, padding: “0 10px” }}>
+<input value={chatIn} onChange={e => setChatIn(e.target.value)} onKeyDown={e => e.key === “Enter” && !loading && sendChat()} placeholder=“Scrie…” style={{ flex: 1, background: “transparent”, border: “none”, color: C.t, fontSize: 12, padding: “9px 0”, outline: “none” }} />
+</div>
+<button onClick={sendChat} disabled={loading || !chatIn.trim()} style={{ width: 36, height: 36, borderRadius: 10, border: “none”, background: “linear-gradient(135deg, “ + C.v + “, #6D28D9)”, cursor: “pointer”, color: “#fff” }}>→</button>
+</div>
+</div>
+);
+
+const renderProfile = () => (
+<div style={{ display: “flex”, flexDirection: “column”, gap: 12 }}>
+<Card style={{ textAlign: “center” }}>
+<div style={{ width: 56, height: 56, borderRadius: 18, margin: “0 auto 8px”, background: “linear-gradient(135deg, “ + currentTier.c + “, “ + C.n + “)”, display: “flex”, alignItems: “center”, justifyContent: “center”, fontSize: 22, fontWeight: 800, color: “#fff” }}>
+{((profile && profile.name) || “U”)[0].toUpperCase()}
+</div>
+<h2 style={{ fontSize: 17, fontWeight: 800, color: C.t, margin: “0 0 2px” }}>{(profile && profile.name) || “User”}</h2>
+<div style={{ fontSize: 10, color: C.ts }}>{session.user.email}</div>
+<div style={{ fontSize: 10, color: currentTier.c, fontWeight: 700, marginTop: 4 }}>{currentTier.i} Lv.{currentLevel}/850</div>
+</Card>
+<Card p={0}>
+<div onClick={handleLogout} style={{ display: “flex”, alignItems: “center”, padding: “14px 16px”, cursor: “pointer” }}>
+<span style={{ fontSize: 13, flex: 1, fontWeight: 600, color: C.r }}>🚪 Logout</span>
+</div>
+</Card>
+</div>
+);
+
+const screens = { home: renderHome, recipes: renderRecipes, chat: renderChat, profile: renderProfile };
+const nav = [
+{ id: “home”, l: “Acasă”, e: “🏠” },
+{ id: “recipes”, l: “Rețete”, e: “🍲” },
+{ id: “chat”, l: “AI”, e: “🤖” },
+{ id: “profile”, l: “Profil”, e: “👤” },
+];
+const tc = { home: C.t, recipes: C.n, chat: C.v, profile: “#C0C8D8” };
+
+return (
+<div style={{ minHeight: “100vh”, background: C.bg, color: C.t }}>
+<div style={{ position: “fixed”, inset: 0, zIndex: 0, pointerEvents: “none” }}>
+<div style={{ position: “absolute”, width: 380, height: 380, top: “-10%”, left: “-10%”, background: “radial-gradient(circle, “ + C.vd + “ 0%, transparent 70%)”, filter: “blur(80px)” }} />
+<div style={{ position: “absolute”, width: 340, height: 340, bottom: “5%”, right: “-5%”, background: “radial-gradient(circle, “ + C.nd + “ 0%, transparent 70%)”, filter: “blur(80px)” }} />
+</div>
+<div style={{ position: “relative”, zIndex: 1, maxWidth: 460, margin: “0 auto”, padding: “12px 12px 100px” }}>
+{screens[tab] && screens[tab]()}
+</div>
+<div style={{ position: “fixed”, bottom: 0, left: 0, right: 0, zIndex: 100, background: “rgba(6,10,20,0.93)”, backdropFilter: “blur(18px)”, borderTop: “1px solid “ + C.b, padding: “4px 0 env(safe-area-inset-bottom, 5px)” }}>
+<div style={{ maxWidth: 460, margin: “0 auto”, display: “flex”, justifyContent: “space-around” }}>
+{nav.map(n => {
+const a = tab === n.id, cl = a ? tc[n.id] : C.td;
+return (
+<button key={n.id} onClick={() => setTab(n.id)} style={{ background: “transparent”, border: “none”, cursor: “pointer”, display: “flex”, flexDirection: “column”, alignItems: “center”, padding: “5px 9px”, position: “relative” }}>
+{a && <div style={{ position: “absolute”, top: -1, width: 15, height: 2, borderRadius: 1, background: cl }} />}
+<div style={{ fontSize: 22, opacity: a ? 1 : 0.4 }}>{n.e}</div>
+<span style={{ fontSize: 9, color: cl, fontWeight: a ? 700 : 400, marginTop: 2 }}>{n.l}</span>
+</button>
+);
+})}
+</div>
+</div>
+</div>
+);
+}
+
+function App() {
+return <ErrorBoundary><AppInner /></ErrorBoundary>;
+}
+
+ReactDOM.createRoot(document.getElementById(‘root’)).render(<App />);
+</script>
+
+</body>
+</html>
